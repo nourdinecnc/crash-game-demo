@@ -1,166 +1,193 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080b10">
-<title>كريش — نسخة على البلوكشين (تجريبية)</title>
+<meta name="theme-color" content="#090E2A">
+<title>Crash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="dot" aria-hidden="true"></span>
-      <div>
-        <div class="title">كريش</div>
-        <div class="sub">على Base Sepolia · تجريبية</div>
-      </div>
-    </div>
-    <div class="balance-box">
-      <div class="label">رصيدك</div>
-      <div class="value"><span id="balance">—</span><small>نقطة</small></div>
-    </div>
-  </header>
-
-  <!-- ================= wallet ================= -->
-  <section class="card wallet" id="walletCard">
-    <h2>المحفظة</h2>
-
-    <div id="wNone">
-      <p class="muted">
-        الحساب هو المحفظة. ما كاينش تسجيل، ما كاينش إيميل، وما كاينش سيرفر ديالنا كيحفظ فلوسك.
-        ربط محفظة عندك، ولا أنشئ واحدة جديدة هنا وابقى بها.
-      </p>
-      <div class="row">
-        <button id="btnConnect" class="ghost half" type="button">ربط محفظة</button>
-        <button id="btnCreate" class="ghost half accent" type="button">إنشاء محفظة</button>
-      </div>
-      <div class="hint" id="walletHint"></div>
-    </div>
-
-    <div id="wHave" hidden>
-      <div class="addrrow">
-        <code id="addr">—</code>
-        <button id="btnCopy" class="mini" type="button">نسخ</button>
-      </div>
-      <div class="gasrow">
-        <span>غاز الشبكة:</span>
-        <strong id="gas">—</strong>
-        <a id="faucet" class="mini link" href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noopener">فوسيت</a>
-      </div>
-      <div class="row tight">
-        <button id="btnExport" class="mini ghost2" type="button">تصدير المفتاح</button>
-        <button id="btnClaim" class="mini ghost2" type="button">1000 نقطة</button>
-        <button id="btnOut" class="mini ghost2" type="button">قفل</button>
-      </div>
-      <div class="hint" id="walletHint2"></div>
-    </div>
-  </section>
-
-  <section class="demo-note">
-    <strong>تجريبية بالكامل: نقاط فقط، بلا فلوس، والشبكة هي Base Sepolia (testnet).</strong>
-    الكونترا ما تدققتش (unaudited). كل جولة كتاخد هاش ديال بلوك سبق، ومنو كتتحسب نقطة الطيران،
-    وأي واحد يقدر يعاود يحسبها على السلسلة. عيب معروف: فشبكة فيها منسّق واحد، المنسّق يقدر
-    يأثر على البلوك — علاش النسخة بالفلوس الحقيقية خاصها Chainlink VRF، ماشي هاش البلوك.
-    وكل حركة على السلسلة كتحتاج شوية غاز، حتى للاعب.
-  </section>
-
-  <!-- ================= stage ================= -->
-  <section class="stage betting" id="stage">
-    <div class="stage-top">
-      <span id="roundLabel">جولة —</span>
-      <span id="betsInfo"></span>
-    </div>
-
-    <div class="mult" id="mult">1.00<span class="x">x</span></div>
-    <div class="phase" id="phaseText">وقت الرهان</div>
-
-    <div class="bar"><i id="countBar"></i></div>
-  </section>
-
-  <div class="hashline">
-    <div class="hrow">
-      <span>بلوك الطيران:</span>
-      <code id="blockNo">—</code>
-    </div>
-    <div class="hrow">
-      <span>هاش البلوك:</span>
-      <code id="blockHash">—</code>
-    </div>
-    <div class="hrow" id="txRow" hidden>
-      <span>معاملة القفل:</span>
-      <a id="lockTx" class="txlink" target="_blank" rel="noopener">BaseScan</a>
-    </div>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span>CRASH<span class="roundnote" id="chartnote"></span></div>
+  <div class="wallet">
+    <div class="bal"><span>Balance</span><b id="balance">—</b><i>pts</i></div>
+    <button id="walletBtn" class="wbtn">CONNECT WALLET</button>
   </div>
+</header>
 
-  <!-- ================= controls ================= -->
-  <section class="controls">
-    <div class="row">
-      <label class="field">
-        <span>مبلغ الرهان (نقاط)</span>
-        <input id="amount" type="number" inputmode="numeric" min="10" max="1000" step="10" value="100">
-      </label>
-      <label class="field">
-        <span>سحب تلقائي عند</span>
-        <input id="auto" type="number" inputmode="decimal" min="1.01" step="0.01" placeholder="اختياري">
-      </label>
-    </div>
+<main class="game">
 
-    <div class="quick" id="quick">
-      <button type="button" data-amt="50">50</button>
-      <button type="button" data-amt="100">100</button>
-      <button type="button" data-amt="250">250</button>
-      <button type="button" data-amt="500">500</button>
-    </div>
-
-    <button id="action" class="action bet" type="button">رهان</button>
-    <div class="hint" id="hint">الرهان بين 10 و 1000 نقطة</div>
+  <!-- ============ chart ============ -->
+  <section class="panel chartpanel">
+    <button class="tnc" id="tncBtn" type="button">T&amp;C</button>
+    <canvas id="chart"></canvas>
+    <div class="mult" id="mult">1.00x</div>
   </section>
 
-  <section class="card">
-    <h2>آخر 10 جولات</h2>
-    <div id="history" class="history"><span class="muted">بعد أول جولة…</span></div>
+  <!-- ============ bet panels ============ -->
+  <section class="bets">
+    <div class="betcard" data-slot="1">
+      <button class="close" type="button" data-close="1">×</button>
+      <div class="betgrid">
+        <label class="stake">
+          <input id="stake1" type="text" inputmode="decimal" value="3" autocomplete="off">
+          <button class="clear" type="button" data-clear="1">×</button>
+        </label>
+        <button class="autoplay" type="button" data-auto="1">ENABLE<br>AUTOPLAY</button>
+        <div class="chips" data-chips="1">
+          <button type="button">3</button><button type="button">10</button><button type="button">40</button>
+        </div>
+        <div class="chips" data-chips="1b">
+          <button type="button">100</button><button type="button">400</button><button type="button">1000</button>
+        </div>
+        <button class="place" type="button" data-place="1">PLACE A BET</button>
+      </div>
+    </div>
+
+    <div class="betcard" data-slot="2">
+      <button class="close" type="button" data-close="2">×</button>
+      <div class="betgrid">
+        <label class="stake">
+          <input id="stake2" type="text" inputmode="decimal" value="3" autocomplete="off">
+          <button class="clear" type="button" data-clear="2">×</button>
+        </label>
+        <button class="autoplay" type="button" data-auto="2">ENABLE<br>AUTOPLAY</button>
+        <div class="chips" data-chips="2">
+          <button type="button">3</button><button type="button">10</button><button type="button">40</button>
+        </div>
+        <div class="chips" data-chips="2b">
+          <button type="button">100</button><button type="button">400</button><button type="button">1000</button>
+        </div>
+        <button class="place" type="button" data-place="2">PLACE A BET</button>
+      </div>
+    </div>
+
+    <button class="addbet" id="addBet" type="button">+ ADD BET</button>
   </section>
 
-  <section class="card">
-    <h2>التحقق من العدالة</h2>
-    <p class="muted">
-      نقطة الطيران كتتحسب من هاش البلوك اللي تسجل فالعقد. هنا كتطلب من العقد نفسه يعاود
-      يحسبها من نفس الهاش، وكتقارن مع اللي تسجل وقت القفل. إلا كانو متطابقين، معناها ما تبدلش شي حاجة.
+  <!-- ============ live bets ============ -->
+  <section class="live">
+    <div class="livehead">
+      <div class="stat"><span>Number of bets</span><b id="stBets">0</b></div>
+      <div class="stat"><span>Total bets</span><b id="stTotal">0</b></div>
+      <div class="stat"><span>Total winnings</span><b id="stWin">0</b></div>
+    </div>
+    <div class="thead">
+      <span>USERNAME</span><span>ODDS</span><span>BET</span><span>WIN</span>
+    </div>
+    <div class="liverows" id="liveRows"></div>
+  </section>
+
+  <!-- ============ history ============ -->
+  <section class="hist">
+    <button class="histhead" id="histHead" type="button">
+      <span class="clock" aria-hidden="true"></span>HISTORY
+    </button>
+    <div class="histwrap">
+      <div class="thead h7">
+        <span>DATE</span><span>TIME</span><span>ROUND ID</span><span>BET</span><span>ODDS</span><span>WIN</span><span>CRASH</span>
+      </div>
+      <div class="histrows" id="histRows"></div>
+      <div class="empty" id="histEmpty">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="36" height="46" rx="3"/><path d="M18 20h20M18 28h20M18 36h12"/><circle cx="44" cy="42" r="11"/><path d="M52 50l6 6"/></svg>
+        <p>You haven't placed any bets yet</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ verification (ours) ============ -->
+  <section class="verify" id="verify">
+    <div class="vhead">
+      <span class="vtag">PROVABLY FAIR</span>
+      <h2>Verify this round on-chain</h2>
+    </div>
+    <p class="vlead">
+      The crash point is fixed from the hash of the block before the round locks, then published on-chain.
+      The panel below asks the contract itself to recompute it from the recorded hash and compares the two.
+      <span dir="rtl" lang="ar">نقطة الطيران كتتحسب من هاش البلوك، وأي واحد يقدر يعاود يحسبها على السلسلة.</span>
     </p>
 
-    <div class="row">
-      <label class="field">
-        <span>رقم الجولة</span>
-        <input id="vRound" type="number" min="1" step="1" placeholder="1">
-      </label>
+    <div class="vgrid">
+      <div class="vitem"><span>Round</span><b id="vRoundNo">—</b></div>
+      <div class="vitem"><span>Block hash (published at lock)</span><code id="vHash">—</code></div>
+      <div class="vitem"><span>Crash recorded</span><b id="vCrash">—</b></div>
+      <div class="vitem"><span>Recomputed by contract</span><b id="vRecomputed">—</b></div>
     </div>
 
-    <button id="vBtn" class="ghost" type="button">تحقق على السلسلة</button>
-    <div id="vOut" class="verify-out"></div>
+    <div class="vrow2">
+      <input id="vRound" type="number" min="1" step="1" placeholder="round id">
+      <button id="vBtn" class="vbtn" type="button">VERIFY ON-CHAIN</button>
+      <a id="vScan" class="vscan" href="#" target="_blank" rel="noopener">BASESCAN ↗</a>
+    </div>
+    <div id="vOut" class="vout"></div>
 
-    <div class="chainline">
-      <span>العقد (Base Sepolia):</span>
-      <a id="contractLink" href="#" target="_blank" rel="noopener"><code id="contractAddr">—</code></a>
+    <div class="vfoot">
+      <span id="contractLine">Contract: —</span>
+      <span class="warn">Testnet · points only · unaudited</span>
     </div>
   </section>
+</main>
 
-  <footer class="foot">نقاط فقط · testnet · بلا فلوس حقيقية · العقد غير مدقق</footer>
-</div>
+<footer class="foot">Base Sepolia testnet · points have no value · contract unaudited · block-hash randomness can be biased by the sequencer, a real-money version needs Chainlink VRF</footer>
 
-<!-- ================= password modal ================= -->
+<!-- ============ wallet modal ============ -->
 <div id="modal" class="modal" hidden>
   <div class="modal-box">
-    <h3 id="modalTitle">كلمة سر المحفظة</h3>
+    <h3 id="modalTitle">Wallet</h3>
     <p class="muted" id="modalDesc"></p>
-    <input id="modalPass" type="password" inputmode="text" autocomplete="new-password" placeholder="كلمة السر">
-    <div class="row tight">
-      <button id="modalOk" class="action" type="button">تأكيد</button>
-      <button id="modalCancel" class="ghost" type="button">إلغاء</button>
+    <input id="modalPass" type="password" autocomplete="new-password" placeholder="password">
+    <div class="mrow">
+      <button id="modalOk" class="vbtn" type="button">CONFIRM</button>
+      <button id="modalCancel" class="ghost" type="button">CANCEL</button>
     </div>
     <div class="hint" id="modalErr"></div>
+  </div>
+</div>
+
+<!-- ============ wallet sheet ============ -->
+<div id="wsheet" class="sheet" hidden>
+  <div class="sheetbox">
+    <div class="sheethead"><span>Wallet</span><button class="xclose" id="wsheetClose" type="button">×</button></div>
+    <div class="sheetbody">
+      <div id="wNone">
+        <p class="muted">The account is the wallet. No signup, no email, no server of ours holding your funds.</p>
+        <button id="btnConnect" class="vbtn wide" type="button">CONNECT WALLET</button>
+        <button id="btnCreate" class="ghost wide" type="button">GENERATE A NEW WALLET</button>
+        <div class="hint" id="walletHint"></div>
+      </div>
+      <div id="wHave" hidden>
+        <div class="addrrow"><code id="addr">—</code><button class="mini" id="btnCopy" type="button">copy</button></div>
+        <div class="gasrow"><span>Gas</span><b id="gas">—</b><a id="faucet" class="mini" href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noopener">faucet</a></div>
+        <div class="mrow">
+          <button id="btnExport" class="ghost" type="button">EXPORT KEY</button>
+          <button id="btnClaim" class="vbtn" type="button">+1000 PTS</button>
+          <button id="btnOut" class="ghost" type="button">LOCK</button>
+        </div>
+        <div class="hint" id="walletHint2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ history sheet (phone) ============ -->
+<div id="hsheet" class="sheet" hidden>
+  <div class="sheetbox tall">
+    <div class="sheethead grad"><span class="clock"></span>HISTORY<button class="xclose" id="hsheetClose" type="button">×</button></div>
+    <div class="sheetbody">
+      <div class="thead h7">
+        <span>DATE</span><span>TIME</span><span>ROUND ID</span><span>BET</span><span>ODDS</span><span>WIN</span><span>CRASH</span>
+      </div>
+      <div class="histrows" id="histRows2"></div>
+      <div class="empty" id="histEmpty2">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="36" height="46" rx="3"/><path d="M18 20h20M18 28h20M18 36h12"/><circle cx="44" cy="42" r="11"/><path d="M52 50l6 6"/></svg>
+        <p>You haven't placed any bets yet</p>
+      </div>
+    </div>
   </div>
 </div>
 
