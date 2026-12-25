@@ -532,14 +532,15 @@
     const inFlight = phase === 'flying' && !crashed && Number(r.myBet || 0) > 0 && !r.cashed;
     S.inFlight = inFlight;
     document.querySelectorAll('.place').forEach((b) => {
-      b.classList.toggle('cash', inFlight);
-      b.disabled = !canBet && !inFlight;
-      if (inFlight) {
-        b.innerHTML = 'CASH OUT<small>' + fmtX(r.multBps) + 'x · ' + fmt0(Number(r.myBet) / 1e18) + ' pts</small>';
-      } else {
-        b.innerHTML = canBet ? 'PLACE A BET' : 'PLACE A BET<small>(on the next round)</small>';
-      }
+      const first = b.dataset.place === '1';
+      const cash = inFlight && first;
+      b.classList.toggle('cash', cash);
+      b.disabled = cash ? false : (!canBet || (inFlight && !first));
+      if (cash) { b.innerHTML = 'CASH OUT<small>' + fmtX(r.multBps) + 'x · ' + fmt0(Number(r.myBet) / 1e18) + ' pts</small>'; return; }
+      if (inFlight) { b.innerHTML = 'PLACE A BET<small>(on the next round)</small>'; return; }
+      b.innerHTML = canBet ? 'PLACE A BET' : 'PLACE A BET<small>(on the next round)</small>';
     });
+
 
     // live bets
     if (r.id !== S.liveCache.id) {
@@ -557,7 +558,9 @@
     const win = bets.reduce((s, b) => s + (b.win || 0), 0);
     el.stWin.textContent = fmt0(win) + ' pts';
     if (!bets.length) {
-      el.liveRows.innerHTML = '<div class="row"><span class="u">—</span><span class="o zero">x0</span><span class="b">0</span><span class="w zero">0</span></div>';
+      el.liveRows.innerHTML = (r.bettors || 0) === 0
+        ? '<div class="row"><span class="u">—</span><span class="o zero">x0</span><span class="b">0</span><span class="w zero">0</span></div>'
+        : '';
       return;
     }
     el.liveRows.innerHTML = bets.slice(0, 40).map((b) => {
