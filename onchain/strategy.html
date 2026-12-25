@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090E2A">
+<title>Crash · Strategy Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23090E2A'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' transform='rotate(45 16 16)' fill='%23F06514'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#090E2A;--panel:#141B3F;--panel2:#101636;--chip:#2E335C;--line:#232A55;--orange:#F06514;--green:#8FC92C;--red:#E6414A;--gold:#F5C518;--muted:rgba(255,255,255,.5);--r:5.6px}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:#fff;font-family:Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select{font-family:inherit}
+  .wrap{max-width:720px;margin:0 auto;padding:0 12px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:.5px;font-size:15px}
+  .mark{width:14px;height:14px;background:var(--orange);border-radius:3px;transform:rotate(45deg);display:inline-block}
+  .back{font-size:11px;font-weight:700;letter-spacing:.6px;color:#9fb0ff;text-decoration:none;border:1px solid var(--line);border-radius:var(--r);padding:7px 10px}
+  .note{font-size:11.5px;line-height:1.5;color:var(--muted);margin:2px 0 12px}
+  .card{background:var(--panel);border-radius:var(--r);padding:12px;margin-bottom:10px}
+  .card h2{margin:0 0 10px;font-size:11px;letter-spacing:1px;color:#9fb0ff;text-transform:uppercase;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .f{display:flex;flex-direction:column;gap:4px}
+  .f.full{grid-column:1/-1}
+  .f label{font-size:10px;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+  .f input,.f select{background:var(--panel2);border:1px solid var(--line);color:#fff;border-radius:4px;padding:9px 8px;font-size:14px;font-weight:700;width:100%;-webkit-appearance:none;appearance:none}
+  .f select{background-image:linear-gradient(45deg,transparent 50%,#8b93c9 50%),linear-gradient(135deg,#8b93c9 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:26px}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:20px;padding:7px 11px;font-size:11px;font-weight:700;letter-spacing:.3px;color:#dfe4ff}
+  .chip:active{background:#3a3f72}
+  .run{width:100%;background:var(--orange);color:#fff;font-weight:900;letter-spacing:1px;font-size:14px;padding:14px;border-radius:var(--r);margin:4px 0 12px}
+  .run:disabled{opacity:.6}
+  .verdict{background:var(--panel);border-left:3px solid var(--gold);border-radius:var(--r);padding:12px;margin-bottom:10px;font-size:13px;line-height:1.55}
+  .verdict b{color:var(--gold)}
+  .verdict .big{display:block;font-size:15px;font-weight:900;line-height:1.35;margin-bottom:6px;color:#fff}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px}
+  .stat span{display:block;font-size:9.5px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
+  .stat b{font-size:15px;font-weight:900}
+  .up{color:var(--green)}.down{color:var(--red)}
+  .foot{font-size:10.5px;line-height:1.6;color:var(--muted);margin-top:10px}
+  .foot code{color:#c9d1ff;font-size:10.5px}
+  .hidden{display:none}
+  .runline{font-size:11px;color:var(--muted);margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="mark"></span>STRATEGY LAB</div>
+    <a class="back" href="./">← GAME</a>
+  </div>
+  <p class="note">Points only. No wallet, no chain, nothing leaves this page. Every simulated round uses the same crash formula as the deployed contract: crash = 0.97 / (1 − u), floored at 1.00x and capped at 100x.</p>
+
+  <div class="card">
+    <h2>Strategy</h2>
+    <div class="grid">
+      <div class="f"><label>Starting balance (pts)</label><input id="sb" type="number" inputmode="decimal" value="1000" min="10" step="10"></div>
+      <div class="f"><label>Base bet (pts)</label><input id="bb" type="number" inputmode="decimal" value="10" min="1" step="1"></div>
+      <div class="f"><label>Cash-out</label>
+        <select id="tmode"><option value="fixed">Fixed multiplier</option><option value="range">Random in a range</option></select>
+      </div>
+      <div class="f" id="fT1"><label>Target (x)</label><input id="t1" type="number" inputmode="decimal" value="2" min="1.01" max="100" step="0.05"></div>
+      <div class="f hidden" id="fT2a"><label>Range from (x)</label><input id="t2a" type="number" inputmode="decimal" value="1.5" min="1.01" max="100" step="0.05"></div>
+      <div class="f hidden" id="fT2b"><label>Range to (x)</label><input id="t2b" type="number" inputmode="decimal" value="3" min="1.01" max="100" step="0.05"></div>
+      <div class="f"><label>After a loss</label>
+        <select id="onloss"><option value="flat">Flat — same bet</option><option value="martingale">Martingale ×</option><option value="pct">Percent of balance</option></select>
+      </div>
+      <div class="f"><label id="lmultLab">Martingale ×</label><input id="lmult" type="number" inputmode="decimal" value="2" min="1" max="10" step="0.1"></div>
+      <div class="f"><label>After a win</label>
+        <select id="onwin"><option value="reset">Reset to base bet</option><option value="stepup">Step up ×</option></select>
+      </div>
+      <div class="f"><label id="wmultLab">Step up ×</label><input id="wmult" type="number" inputmode="decimal" value="1.5" min="1" max="10" step="0.1"></div>
+      <div class="f"><label>Stop-loss (% of start)</label><input id="sl" type="number" inputmode="decimal" value="30" min="0" max="100" step="1"></div>
+      <div class="f"><label>Stop-win (% of start)</label><input id="sw" type="number" inputmode="decimal" value="20" min="0" max="1000" step="1"></div>
+      <div class="f full"><label>Session length (rounds)</label><input id="rounds" type="number" inputmode="numeric" value="100" min="5" max="2000" step="5"></div>
+    </div>
+    <div class="presets">
+      <button class="chip" data-preset="flat2">Flat 2x</button>
+      <button class="chip" data-preset="flat15">Flat 1.5x</button>
+      <button class="chip" data-preset="mart2">Martingale 2x</button>
+      <button class="chip" data-preset="mart12">Martingale 1.2x</button>
+      <button class="chip" data-preset="up20">Stop when up 20%</button>
+    </div>
+  </div>
+
+  <button class="run" id="run">RUN 20,000 ROUNDS</button>
+
+  <div id="out" class="hidden">
+    <div class="verdict" id="verdict"></div>
+    <div class="card">
+      <h2>One session</h2>
+      <div class="runline" id="runline"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2>One session a day for 30 days</h2>
+      <div class="runline" id="monthline"></div>
+      <div class="stats" id="mstats"></div>
+    </div>
+  </div>
+
+  <p class="foot">
+    How the numbers are made: each round draws u uniformly in [0,1) and computes
+    <code>crash = floor(0.97 / (1 − u))</code> in basis points, floored at 1.00x and capped at 100x — the contract's own
+    <code>derive()</code> with the hash replaced by a random draw, which is what a block hash is. A bet wins only if the
+    cash-out target is strictly below the crash point. Points are points: the dirham figures assume 1 point = 1 DH.
+  </p>
+</div>
+<script src="strategy.js?v=1"></script>
+</body>
+</html>
