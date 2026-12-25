@@ -559,13 +559,15 @@
     drawChart(r, r.multBps, Date.now());
 
     const left = Math.max(0, (r.bettingEndsAt || 0) - Math.floor(Date.now() / 1000));
-    if (crashed && S.crashSeen.round !== r.id) S.crashSeen = { round: r.id, at: Date.now() };
-    if (!crashed && S.crashSeen.round === r.id && phase === 'betting') S.crashSeen = { round: -1, at: 0 };
-    const nextIn = crashed ? Math.max(0, 5 - Math.floor((Date.now() - S.crashSeen.at) / 1000)) : 0;
+    const finished = crashed || phase === 'ended';
+    if (finished && S.crashSeen.round !== r.id) S.crashSeen = { round: r.id, at: Date.now() };
+    if (!finished && S.crashSeen.round === r.id && phase === 'betting') S.crashSeen = { round: -1, at: 0 };
+    const nextIn = finished ? Math.max(0, 5 - Math.floor((Date.now() - S.crashSeen.at) / 1000)) : 0;
     S.nextRoundIn = nextIn;
     if (phase === 'betting') el.note.textContent = 'ROUND #' + r.id + ' · COUNTDOWN · ' + left + 's';
     else if (phase === 'flying' && !crashed) el.note.textContent = 'ROUND #' + r.id + ' · FLYING';
     else if (crashed) el.note.textContent = 'ROUND #' + r.id + ' · CRASHED AT ' + fmtX(r.crashBps) + 'x · NEXT ROUND IN ' + nextIn + 's';
+    else if (phase === 'ended') el.note.textContent = 'ROUND #' + r.id + ' · NEXT ROUND IN ' + nextIn + 's';
     else el.note.textContent = 'ROUND #' + r.id + ' · READY';
 
     el.balance.textContent = r.balance !== undefined ? fmt2(fmtPts(r.balance)) : '—';
@@ -640,14 +642,15 @@
       // anyone can lock once the betting window is over
       const now = Math.floor(Date.now() / 1000);
       if (isChain && S.signer && !S.busy && phaseName(r.phase) === 'betting'
-        && now >= r.bettingEndsAt && r.totalBets > 0n && S.lockTried !== r.id) {
+        && now >= r.bettingEndsAt && S.lockTried !== r.id) {
         S.lockTried = r.id;
         A.lock().then(refresh).catch(() => {});
       }
 
-      // the page keeps the rounds moving: after a crash, open the next one
-      if (isChain && phaseName(r.phase) === 'flying' && Number(r.multBps) >= Number(r.crashBps)
-          && S.nextRoundIn === 0 && S.signer && !S.busy && S.openingRound !== r.id) {
+      // the page keeps the rounds moving: after a crash or an ended round, open the next one
+      const finishedNow = (phaseName(r.phase) === 'flying' && Number(r.multBps) >= Number(r.crashBps))
+        || phaseName(r.phase) === 'ended';
+      if (isChain && finishedNow && S.nextRoundIn === 0 && S.signer && !S.busy && S.openingRound !== r.id) {
         S.openingRound = r.id;
         A.openRound().then(() => refresh()).catch(() => {});
       }
