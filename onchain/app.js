@@ -355,6 +355,18 @@
 
   /* ------------------------------------------------------------------ data */
 
+  // The public Base Sepolia RPC caps eth_getLogs at a 200-block range.
+  async function logs(filter, fromBlock, maxChunks) {
+    const latest = await S.provider.getBlockNumber();
+    const floor = Math.max(Number(fromBlock || C.deployBlock || 0), latest - 200 * (maxChunks || 12));
+    const out = [];
+    for (let start = floor; start <= latest; start += 200) {
+      const end = Math.min(start + 199, latest);
+      try { out.push(...await S.read.queryFilter(filter, start, end)); } catch (e) { /* skip a bad window */ }
+    }
+    return out;
+  }
+
   const isChain = !STUB && !!C.address;
 
   const chain = {
@@ -375,8 +387,8 @@
     },
     async liveRows(id) {
       const [bets, outs] = await Promise.all([
-        S.read.queryFilter(S.read.filters.BetPlaced(id), C.deployBlock, 'latest'),
-        S.read.queryFilter(S.read.filters.CashedOut(id), C.deployBlock, 'latest')
+        logs(S.read.filters.BetPlaced(id), C.deployBlock),
+        logs(S.read.filters.CashedOut(id), C.deployBlock)
       ]);
       const by = {};
       bets.forEach((e) => {
@@ -395,9 +407,9 @@
     async history() {
       if (!S.account) return [];
       const [mine, locks, outs] = await Promise.all([
-        S.read.queryFilter(S.read.filters.BetPlaced(null, S.account), C.deployBlock, 'latest'),
-        S.read.queryFilter(S.read.filters.RoundLocked(), C.deployBlock, 'latest'),
-        S.read.queryFilter(S.read.filters.CashedOut(null, S.account), C.deployBlock, 'latest')
+        logs(S.read.filters.BetPlaced(null, S.account), C.deployBlock),
+        logs(S.read.filters.RoundLocked(), C.deployBlock),
+        logs(S.read.filters.CashedOut(null, S.account), C.deployBlock)
       ]);
       const crash = {}; locks.forEach((e) => { crash[Number(e.args[0])] = Number(e.args[3]); });
       const odds = {}; outs.forEach((e) => { odds[Number(e.args[0])] = { o: Number(e.args[3]) / 10000, w: Number(e.args[4]) / 1e18 }; });
@@ -416,7 +428,7 @@
     async lock() { const tx = await S.write.lock(); await tx.wait(); },
     async derive(id, hash) { return Number(await S.read.derive(id, hash)); },
     async roundEvent(id) {
-      const evs = await S.read.queryFilter(S.read.filters.RoundLocked(id), C.deployBlock, 'latest');
+      const evs = await logs(S.read.filters.RoundLocked(id), C.deployBlock, 30);
       return evs.length ? evs[0] : null;
     }
   };
