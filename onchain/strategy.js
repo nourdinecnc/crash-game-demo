@@ -33,6 +33,7 @@
     return r.toLocaleString('en-US', { maximumFractionDigits: d || 0 });
   }
   function pct(x) { return (x * 100).toFixed(x > 0 && x < 0.01 ? 2 : 0) + '%'; }
+  function pct1(x) { return (x * 100).toFixed(1) + '%'; }
   function median(a) { var s = a.slice().sort(function (x, y) { return x - y; }); var m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
   function mean(a) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i]; return t / a.length; }
 
@@ -415,10 +416,14 @@
     var loss = 1 - win;
     var stakeSession = cfg.rounds * cfg.base;
     var evSession = EDGE * stakeSession;
-    $('dMath').innerHTML = 'The maths at <b>' + cfg.t.toFixed(2) + 'x</b>: the crash lands above your target about <b>' + pct(win) + '</b> of the time and below it about <b>' + pct(loss) + '</b>. ' +
-      'A win pays ' + fmt(cfg.base * (cfg.t - 1), 2) + ' DH, a loss costs ' + fmt(cfg.base, 2) + ' DH, and every round still returns 97% of the stake on average. ' +
-      'A ' + cfg.rounds + '-round session at ' + fmt(cfg.base) + ' DH a round stakes ' + fmt(stakeSession) + ' DH, so its expectation is <b>-' + fmt(evSession, 1) + ' DH</b> per session ' +
-      '(about -' + fmt(evSession * 30, 0) + ' DH over 30 sessions), whatever the shape of the session.';
+    var winPay = cfg.base * (cfg.t - 1);
+    var winsN = Math.round(cfg.rounds * win);
+    var lossN = cfg.rounds - winsN;
+    $('dMath').innerHTML = 'The maths at <b>' + cfg.t.toFixed(2) + 'x</b>: the crash lands above your target about <b>' + pct1(win) + '</b> of the time and below it about <b>' + pct1(loss) + '</b>. ' +
+      'A win pays <b>' + fmt(winPay, 2) + ' DH</b>, a loss costs <b>' + fmt(cfg.base, 2) + ' DH</b>, and every round returns 97% of the stake on average. ' +
+      'In a ' + cfg.rounds + '-round session that is about ' + winsN + ' wins of ' + fmt(winPay, 2) + ' DH against ' + lossN + ' losses of ' + fmt(cfg.base, 2) + ' DH: ' +
+      '+' + fmt(winsN * winPay, 0) + ' DH against -' + fmt(lossN * cfg.base, 0) + ' DH, a net <b>-' + fmt(evSession, 0) + ' DH</b>. ' +
+      'The session stakes ' + fmt(stakeSession) + ' DH in total, so its expectation is <b>-' + fmt(evSession, 1) + ' DH</b> (about -' + fmt(evSession * 30, 0) + ' DH over 30 sessions), whatever the shape of the session.';
   }
 
   function exportCsv() {
@@ -453,6 +458,10 @@
         statCell('Best month', fmt(m.best, 0) + ' DH', 'up') +
         statCell('Bad month (10th pct)', fmt(m.p10, 0) + ' DH') +
         statCell('Good month (90th pct)', fmt(m.p90, 0) + ' DH');
+      $('pVerdict').innerHTML = 'At <b>' + cfg.t.toFixed(2) + 'x</b> the frequent small wins are exactly what makes this feel safe: <b>' + pct1(m.pUp) + ' of 30-day months end up</b> ' +
+        'and <b>' + pct1(m.pRuin) + ' end in ruin</b> (balance too small to place the next ' + fmt(cfg.base) + ' DH bet). ' +
+        'The median month lands at ' + fmt(m.medianEnd, 0) + ' DH from a ' + fmt(cfg.start, 0) + ' DH start, because 30 sessions of ' +
+        '-' + fmt(EDGE * cfg.rounds * cfg.base, 0) + ' DH expected each add up to about -' + fmt(EDGE * cfg.rounds * cfg.base * 30, 0) + ' DH.';
       $('pOut').classList.remove('hidden');
       $('pOut').setAttribute('data-paths', m.paths);
       window.__labMonth = m;

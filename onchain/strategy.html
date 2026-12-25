@@ -81,7 +81,7 @@
     <h2>Daily session</h2>
     <div class="grid">
       <div class="f"><label>Starting balance (DH)</label><input id="dStart" type="number" inputmode="decimal" value="1000" min="10" step="10"></div>
-      <div class="f"><label>Cash-out target (x)</label><input id="dTarget" type="number" inputmode="decimal" value="1.2" min="1.01" max="100" step="0.05"></div>
+      <div class="f"><label>Cash-out target (x)</label><input id="dTarget" type="number" inputmode="decimal" value="1.1" min="1.01" max="100" step="0.05"></div>
       <div class="f"><label>Stake per round (DH)</label><input id="dStake" type="number" inputmode="decimal" value="10" min="1" step="1"></div>
       <div class="f"><label>Session length (rounds)</label><input id="dRounds" type="number" inputmode="numeric" value="100" min="5" max="2000" step="5"></div>
     </div>
@@ -111,7 +111,7 @@
     <h2>Month projection</h2>
     <div class="runline">A projection of 30 days played back to back, not a record of days you played. Nothing here is saved to the log.</div>
     <button class="ghost" id="pRun" style="margin:0 0 10px">SIMULATE 30 DAYS, 2,000 TIMES</button>
-    <div id="pOut" class="hidden"><div class="stats" id="pStats"></div></div>
+    <div id="pOut" class="hidden"><div class="stats" id="pStats"></div><div class="mathbox" id="pVerdict"></div></div>
   </div>
 
   <div class="card">
@@ -169,6 +169,6 @@
     cash-out target is strictly below the crash point. Points are points: the dirham figures assume 1 point = 1 DH.
   </p>
 </div>
-<script src="strategy.js?v=4"></script>
+<script src="strategy.js?v=5"></script>
 </body>
 </html>
