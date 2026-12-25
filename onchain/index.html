@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 
@@ -20,6 +20,8 @@
     <button id="walletBtn" class="wbtn">CONNECT WALLET</button>
   </div>
 </header>
+
+<div class="status" id="status" hidden></div>
 
 <main class="game">
 
@@ -141,7 +143,7 @@
   <div class="modal-box">
     <h3 id="modalTitle">Wallet</h3>
     <p class="muted" id="modalDesc"></p>
-    <input id="modalPass" type="password" autocomplete="new-password" placeholder="password">
+    <input id="modalPass" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="password">
     <div class="mrow">
       <button id="modalOk" class="vbtn" type="button">CONFIRM</button>
       <button id="modalCancel" class="ghost" type="button">CANCEL</button>
@@ -204,7 +206,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/ethers.umd.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

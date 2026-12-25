@@ -65,6 +65,18 @@
 
   /* ------------------------------------------------------------------ utils */
 
+  let statusTimer = null;
+  function status(msg, kind, sticky) {
+    const el2 = document.getElementById('status');
+    if (!el2) return;
+    if (!msg) { el2.hidden = true; return; }
+    el2.textContent = msg;
+    el2.className = 'status' + (kind ? ' ' + kind : '');
+    el2.hidden = false;
+    clearTimeout(statusTimer);
+    if (!sticky) statusTimer = setTimeout(() => { el2.hidden = true; }, 6000);
+  }
+
   function toast(msg, kind) {
     el.toast.textContent = msg;
     el.toast.className = 'toast show' + (kind ? ' ' + kind : '');
@@ -314,22 +326,24 @@
     if (S.signer) return S.signer;
     const pass = await askPassword('Unlock wallet', 'The password you set when the wallet was created.');
     if (!pass) return null;
+    status('Unlocking the wallet on this device…', '', true);
     try {
       const w = await ethers.Wallet.fromEncryptedJson(ks, pass);
       setSigner(w.connect(S.provider));
+      status('Wallet unlocked', 'good');
       return S.signer;
-    } catch (e) { toast('Wrong password', 'bad'); return null; }
+    } catch (e) { status('That password did not open the wallet. Try again.', 'bad', true); return null; }
   }
 
   async function createWallet() {
     const pass = await askPassword('New wallet', 'Choose a password. It encrypts the key on this device; without it the wallet cannot be recovered.');
     if (!pass) return;
     if (pass.length < 6) { toast('Use at least 6 characters', 'bad'); return; }
-    toast('Creating wallet…');
+    status('Creating and encrypting the wallet…', '', true);
     const w = ethers.Wallet.createRandom();
     try { localStorage.setItem(LS, await w.encrypt(pass)); } catch (e) { toast('Browser refused to store the wallet', 'bad'); }
     setSigner(w.connect(S.provider));
-    toast('Wallet created. Add testnet gas from the faucet to play.', 'good');
+    status('Wallet created. Next: get testnet gas, then press +1000 PTS.', 'good', true);
   }
 
   async function connectInjected() {
@@ -658,12 +672,13 @@
     const amt = Number(S.slots[slot].amount);
     if (!(amt >= 3)) { toast('Minimum stake is 3 points', 'bad'); return; }
     S.busy = true;
+    status('Sending the bet…', '', true);
     try {
       await A.bet(amt);
-      toast('Bet placed: ' + fmt0(amt) + ' pts', 'good');
+      status('Bet placed: ' + fmt0(amt) + ' pts', 'good');
       S.slots[slot].placed = BigInt(Math.round(amt)) * 10n ** 18n;
       await refresh();
-    } catch (e) { toast(errMsg(e), 'bad'); }
+    } catch (e) { status(errMsg(e), 'bad', true); }
     S.busy = false;
   }
 
@@ -681,8 +696,9 @@
     const s0 = await ensureSigner();
     if (!s0) return;
     S.busy = true;
-    try { await A.cashOut(); toast('Cashed out', 'good'); await refresh(); }
-    catch (e) { toast(errMsg(e), 'bad'); }
+    status('Cashing out…', '', true);
+    try { await A.cashOut(); status('Cashed out', 'good'); await refresh(); }
+    catch (e) { status(errMsg(e), 'bad', true); }
     S.busy = false;
   }
 

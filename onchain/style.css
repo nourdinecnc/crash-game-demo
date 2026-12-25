@@ -58,6 +58,15 @@ input { font-family: inherit; }
   padding: 9px 12px; border-radius: var(--r);
 }
 
+/* ---------------- status strip ---------------- */
+.status {
+  max-width: 1440px; margin: 0 auto 6px; padding: 7px 12px;
+  font-size: 11.5px; line-height: 1.45; color: #cfd6f2;
+  background: #17204a; border-left: 3px solid var(--orange);
+}
+.status.bad { border-left-color: #E6414A; color: #ffd9d9; background: #2a1420; }
+.status.good { border-left-color: #8FC92C; color: #e6ffd0; background: #16240f; }
+
 /* ---------------- game grid ---------------- */
 
 .game {
