@@ -47,13 +47,20 @@
     toast: $('toast'), addBet: $('addBet'), tnc: $('tncBtn')
   };
 
+  const RPCS = [C.rpc || 'https://sepolia.base.org',
+    'https://base-sepolia-rpc.publicnode.com',
+    'https://base-sepolia.gateway.tenderly.co',
+    'https://84532.rpc.thirdweb.com'].filter(Boolean);
+  let rpcIdx = 0;
+
   const S = {
+    errors: 0,
     provider: null, read: null, signer: null, write: null, account: null,
     round: null, myBet: 0n, cashed: false, balance: 0n,
     lockTried: 0, busy: false, autoFired: '', lastRoundKey: '',
     slots: { 1: { amount: 3, placed: 0n }, 2: { amount: 3, placed: 0n } },
     autoplay: { 1: 0, 2: 0 },
-    liveCache: { id: -1, rows: [] }, histCache: { at: 0, rows: [] }
+    liveCache: { id: -1, key: '', rows: [] }, histCache: { at: 0, rows: [] }
   };
 
   /* ------------------------------------------------------------------ utils */
@@ -401,8 +408,8 @@
     },
     async liveRows(id) {
       const [bets, outs] = await Promise.all([
-        logs(S.read.filters.BetPlaced(id), C.deployBlock),
-        logs(S.read.filters.CashedOut(id), C.deployBlock)
+        logs(S.read.filters.BetPlaced(id), C.deployBlock, 3),
+        logs(S.read.filters.CashedOut(id), C.deployBlock, 3)
       ]);
       const by = {};
       bets.forEach((e) => {
@@ -421,9 +428,9 @@
     async history() {
       if (!S.account) return [];
       const [mine, locks, outs] = await Promise.all([
-        logs(S.read.filters.BetPlaced(null, S.account), C.deployBlock),
-        logs(S.read.filters.RoundLocked(), C.deployBlock),
-        logs(S.read.filters.CashedOut(null, S.account), C.deployBlock)
+        logs(S.read.filters.BetPlaced(null, S.account), C.deployBlock, 6),
+        logs(S.read.filters.RoundLocked(), C.deployBlock, 6),
+        logs(S.read.filters.CashedOut(null, S.account), C.deployBlock, 6)
       ]);
       const crash = {}; locks.forEach((e) => { crash[Number(e.args[0])] = Number(e.args[3]); });
       const odds = {}; outs.forEach((e) => { odds[Number(e.args[0])] = { o: Number(e.args[3]) / 10000, w: Number(e.args[4]) / 1e18 }; });
@@ -557,7 +564,9 @@
 
 
     // live bets
-    if (r.id !== S.liveCache.id) {
+    const liveKey = r.id + ':' + String(r.totalBets);
+    if (liveKey !== S.liveCache.key) {
+      S.liveCache.key = liveKey;
       S.liveCache.id = r.id;
       A.liveRows(r.id).then((rows) => { S.liveCache.rows = rows; paintLive(rows, r); }).catch(() => {});
     } else {
@@ -628,12 +637,16 @@
         }
       }
 
-      if (r.id !== S.lastRoundKey) {
+      if (r.id !== S.lastRoundKey || Date.now() - S.histCache.at > 45000) {
         S.lastRoundKey = r.id;
-        if (isChain) A.history().then(paintHistory).catch(() => {});
-        else A.history().then(paintHistory).catch(() => {});
+        S.histCache.at = Date.now();
+        A.history().then(paintHistory).catch(() => {});
       }
-    } catch (e) { /* rpc hiccup */ }
+      S.errors = 0;
+    } catch (e) {
+      S.errors = (S.errors || 0) + 1;
+      if (S.errors >= 3 && RPCS.length > 1) rotateRpc();
+    }
   }
 
   /* ----------------------------------------------------------------- acts */
@@ -715,6 +728,18 @@
 
   /* ----------------------------------------------------------------- boot */
 
+  function rotateRpc() {
+    rpcIdx = (rpcIdx + 1) % RPCS.length;
+    S.provider = new ethers.JsonRpcProvider(RPCS[rpcIdx], C.chainId || 84532, { staticNetwork: true, timeout: 8000 });
+    if (C.address) S.read = new ethers.Contract(C.address, ABI, S.provider);
+    if (S.signer && S.signer.privateKey) {
+      S.signer = new ethers.Wallet(S.signer.privateKey, S.provider);
+      S.write = new ethers.Contract(C.address, ABI, S.signer);
+    }
+    S.errors = 0;
+    S.liveCache.key = '';
+  }
+
   function boot() {
     if (C.address) {
       el.contractLine.innerHTML = 'Contract: <a style="color:#9fd0ff" href="' + C.explorer + '/address/' + C.address + '" target="_blank" rel="noopener">' + C.address.slice(0, 10) + '…' + C.address.slice(-6) + '</a>';
@@ -729,7 +754,7 @@
     }
 
     if (C.address && window.ethers) {
-      S.provider = new ethers.JsonRpcProvider(C.rpc, C.chainId, { staticNetwork: true });
+      S.provider = new ethers.JsonRpcProvider(RPCS[0], C.chainId, { staticNetwork: true, timeout: 8000 });
       S.read = new ethers.Contract(C.address, ABI, S.provider);
     } else if (window.ethers) {
       S.provider = new ethers.JsonRpcProvider(C.rpc || 'https://sepolia.base.org', C.chainId || 84532, { staticNetwork: true });
@@ -812,7 +837,7 @@
 
     renderWallet();
     refresh();
-    setInterval(refresh, isChain ? 2000 : 700);
+    setInterval(refresh, isChain ? 3000 : 900);
     setInterval(() => { drawChart(S.round, S.round ? S.round.multBps : 10000); }, 120);
     setInterval(() => { refreshGas(); }, 15000);
     if (!isChain) A.history().then(paintHistory).catch(() => {});
