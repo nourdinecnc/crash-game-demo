@@ -58,6 +58,7 @@
     provider: null, read: null, signer: null, write: null, account: null,
     round: null, myBet: 0n, cashed: false, balance: 0n,
     lockTried: 0, busy: false, autoFired: '', lastRoundKey: '',
+    crashSeen: { round: -1, at: 0 }, openingRound: -1, nextRoundIn: 0,
     slots: { 1: { amount: 3, placed: 0n }, 2: { amount: 3, placed: 0n } },
     autoplay: { 1: 0, 2: 0 },
     liveCache: { id: -1, key: '', rows: [] }, histCache: { at: 0, rows: [] }
@@ -458,6 +459,7 @@
       return Object.values(rows).sort((a, b) => b.id - a.id).slice(0, 30);
     },
     async claim() { const tx = await S.write.claim(); await tx.wait(); },
+    async openRound() { const tx = await S.write.openRound(); await tx.wait(); },
     async bet(amt) { const tx = await S.write.bet(ethers.parseUnits(String(amt), DEC)); await tx.wait(); },
     async cashOut() { const tx = await S.write.cashOut(); await tx.wait(); },
     async lock() { const tx = await S.write.lock(); await tx.wait(); },
@@ -534,6 +536,7 @@
       },
       async history() { return load().hist; },
       async claim() { const s = load(); s.bal = Math.min(10000, s.bal + 1000); save(); },
+      async openRound() {},
       async bet(amt) { const s = load(); s.bal -= amt; s.myBet += amt; s.bets += 1; s.total += amt; save(); },
       async cashOut() { const s = load(); const m = mult() / 10000; s.bal += s.myBet * m; s.cashed = true; s.hist.unshift({ id: s.id, ts: Date.now(), bet: s.myBet, odds: m, win: s.myBet * m, crash: 0 }); save(); },
       async lock() {},
@@ -556,9 +559,13 @@
     drawChart(r, r.multBps, Date.now());
 
     const left = Math.max(0, (r.bettingEndsAt || 0) - Math.floor(Date.now() / 1000));
-    if (phase === 'betting') el.note.textContent = 'ROUND #' + r.id + ' · BETTING · ' + left + 's';
-    else if (phase === 'flying' && !crashed) el.note.textContent = 'ROUND #' + r.id + ' · IN FLIGHT';
-    else if (crashed) el.note.textContent = 'ROUND #' + r.id + ' · CRASHED AT ' + fmtX(r.crashBps) + 'x';
+    if (crashed && S.crashSeen.round !== r.id) S.crashSeen = { round: r.id, at: Date.now() };
+    if (!crashed && S.crashSeen.round === r.id && phase === 'betting') S.crashSeen = { round: -1, at: 0 };
+    const nextIn = crashed ? Math.max(0, 5 - Math.floor((Date.now() - S.crashSeen.at) / 1000)) : 0;
+    S.nextRoundIn = nextIn;
+    if (phase === 'betting') el.note.textContent = 'ROUND #' + r.id + ' · COUNTDOWN · ' + left + 's';
+    else if (phase === 'flying' && !crashed) el.note.textContent = 'ROUND #' + r.id + ' · FLYING';
+    else if (crashed) el.note.textContent = 'ROUND #' + r.id + ' · CRASHED AT ' + fmtX(r.crashBps) + 'x · NEXT ROUND IN ' + nextIn + 's';
     else el.note.textContent = 'ROUND #' + r.id + ' · READY';
 
     el.balance.textContent = r.balance !== undefined ? fmt2(fmtPts(r.balance)) : '—';
@@ -636,6 +643,13 @@
         && now >= r.bettingEndsAt && r.totalBets > 0n && S.lockTried !== r.id) {
         S.lockTried = r.id;
         A.lock().then(refresh).catch(() => {});
+      }
+
+      // the page keeps the rounds moving: after a crash, open the next one
+      if (isChain && phaseName(r.phase) === 'flying' && Number(r.multBps) >= Number(r.crashBps)
+          && S.nextRoundIn === 0 && S.signer && !S.busy && S.openingRound !== r.id) {
+        S.openingRound = r.id;
+        A.openRound().then(() => refresh()).catch(() => {});
       }
 
       // autoplay
