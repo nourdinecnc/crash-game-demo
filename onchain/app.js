@@ -656,6 +656,8 @@
       const nowSec = Math.floor(Date.now() / 1000);
       const ph = phaseName(r.phase);
       const crashedNow = ph === 'flying' && Number(r.multBps) >= Number(r.crashBps);
+      // a tx receipt that never comes must not freeze the cycle
+      if (S.keeperBusy && Date.now() - (S.keeperStartedAt || 0) > 20000) S.keeperBusy = false;
       if (isChain && S.signer && !S.busy && !S.keeperBusy) {
         if (ph === 'betting' && nowSec >= r.bettingEndsAt) keeper('lock:' + r.id, A.lock);
         else if (crashedNow) keeper('settle:' + r.id, A.settle);
@@ -700,6 +702,7 @@
     S.keeperAt[key] = now;
     if (Object.keys(S.keeperAt).length > 60) S.keeperAt = { [key]: now };
     S.keeperBusy = true;
+    S.keeperStartedAt = now;
     fn().then(() => {
       S.keeperBusy = false; S.keeperErr = null;
       setTimeout(refresh, 600);
