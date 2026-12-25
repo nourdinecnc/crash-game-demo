@@ -1,0 +1,19 @@
+{
+  "name": "crash-points",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Crash game prototype: points only, provably fair, shared rounds over WebSocket",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "verify": "node scripts/verify.js",
+    "rtp": "node scripts/rtp-sim.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
