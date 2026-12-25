@@ -1,4 +1,4 @@
-/* Strategy Lab — runs entirely in the browser. No wallet, no chain, no network.
+/* Strategy Lab: runs entirely in the browser. No wallet, no chain, no network.
    The crash distribution is the deployed contract's own formula:
      u  = a uniform draw in [0,1)            (in the contract: keccak(blockHash, roundId) / 1e18)
      c  = floor(0.97 / (1 - u))              (basis points, the 3% house edge)
@@ -96,11 +96,14 @@
   }
 
   function simulate(cfg) {
-    var sessions = Math.max(200, Math.ceil(MIN_ROUNDS / cfg.rounds));
+    var target = Math.max(200, Math.ceil(MIN_ROUNDS / cfg.rounds));
     var rng = mulberry32(cfg.seed);
     var finals = [], stakedArr = [], dds = [];
     var longest = 0, ruinCount = 0, upCount = 0, roundsTotal = 0, i, s;
-    for (i = 0; i < sessions; i++) {
+    // sessions that stop early (stop-win, stop-loss) play fewer rounds, so keep
+    // adding sessions until the run really covers 20,000 rounds
+    for (i = 0; i < target || roundsTotal < MIN_ROUNDS; i++) {
+      if (i > 20000) break;
       s = runSession(cfg, rng, cfg.start);
       finals.push(s.final); stakedArr.push(s.staked); dds.push(s.dd);
       if (s.ruin) ruinCount++;
@@ -108,6 +111,7 @@
       if (s.longest > longest) longest = s.longest;
       roundsTotal += s.rounds;
     }
+    var sessions = finals.length;
     return {
       sessions: sessions, roundsTotal: roundsTotal,
       medianFinal: median(finals), meanFinal: mean(finals),
@@ -172,12 +176,12 @@
       verdict = 'Both the median and the mean come out above the start, which should not happen with this many rounds. Treat the run as suspect and check the inputs.';
     } else if (r.medianFinal >= start && r.meanFinal < start) {
       verdict = 'This is the trap to name out loud: <b>the median session ends up</b> (' + fmt(r.medianFinal) + ' pts) while <b>the average ends down</b> (' + fmt(r.meanFinal) + ' pts). ' +
-        'A strategy that looks profitable in the median but is negative in expectation is not an edge — the good sessions are small and frequent, the bad ones are rare and large.';
+        'A strategy that looks profitable in the median but is negative in expectation is not an edge. The good sessions are small and frequent, the bad ones are rare and large.';
     } else {
       verdict = 'Both the median (' + fmt(r.medianFinal) + ' pts) and the mean (' + fmt(r.meanFinal) + ' pts) finish below the ' + fmt(start) + ' pts start. ' +
         'The strategy changes the shape of the variance, not the expectation.';
     }
-    verdict += '<br><br><b>House edge: ' + fmt(edgePts, 1) + ' DH per 100 DH staked</b> (assuming 1 point = 1 DH — points are points). ' +
+    verdict += '<br><br><b>House edge: ' + fmt(edgePts, 1) + ' DH per 100 DH staked</b> (assuming 1 point = 1 DH, and points are points). ' +
       'Every 100 points staked come back as 97 on average, whatever the bet pattern. This session stakes ' + fmt(r.avgStaked) + ' pts on average, ' +
       'so its expectation is <b>−' + fmt(expLossSession, 1) + ' pts</b> per session and <b>−' + fmt(expLossMonth, 1) + ' pts</b> over 30 sessions. ' +
       'No staking plan moves that number; it only moves how spread out the outcomes are.';

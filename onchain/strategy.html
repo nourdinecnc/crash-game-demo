@@ -68,7 +68,7 @@
       <div class="f hidden" id="fT2a"><label>Range from (x)</label><input id="t2a" type="number" inputmode="decimal" value="1.5" min="1.01" max="100" step="0.05"></div>
       <div class="f hidden" id="fT2b"><label>Range to (x)</label><input id="t2b" type="number" inputmode="decimal" value="3" min="1.01" max="100" step="0.05"></div>
       <div class="f"><label>After a loss</label>
-        <select id="onloss"><option value="flat">Flat — same bet</option><option value="martingale">Martingale ×</option><option value="pct">Percent of balance</option></select>
+        <select id="onloss"><option value="flat">Flat, same bet</option><option value="martingale">Martingale ×</option><option value="pct">Percent of balance</option></select>
       </div>
       <div class="f"><label id="lmultLab">Martingale ×</label><input id="lmult" type="number" inputmode="decimal" value="2" min="1" max="10" step="0.1"></div>
       <div class="f"><label>After a win</label>
@@ -106,11 +106,11 @@
 
   <p class="foot">
     How the numbers are made: each round draws u uniformly in [0,1) and computes
-    <code>crash = floor(0.97 / (1 − u))</code> in basis points, floored at 1.00x and capped at 100x — the contract's own
+    <code>crash = floor(0.97 / (1 − u))</code> in basis points, floored at 1.00x and capped at 100x, the contract's own
     <code>derive()</code> with the hash replaced by a random draw, which is what a block hash is. A bet wins only if the
     cash-out target is strictly below the crash point. Points are points: the dirham figures assume 1 point = 1 DH.
   </p>
 </div>
-<script src="strategy.js?v=1"></script>
+<script src="strategy.js?v=2"></script>
 </body>
 </html>
