@@ -517,9 +517,16 @@
     el.balance.textContent = r.balance !== undefined ? fmt2(fmtPts(r.balance)) : '—';
 
     const canBet = phase === 'betting' || phase === 'idle' || phase === 'ended' || crashed;
+    const inFlight = phase === 'flying' && !crashed && Number(r.myBet || 0) > 0 && !r.cashed;
+    S.inFlight = inFlight;
     document.querySelectorAll('.place').forEach((b) => {
-      b.disabled = !canBet;
-      b.innerHTML = canBet ? 'PLACE A BET' : 'PLACE A BET<small>(on the next round)</small>';
+      b.classList.toggle('cash', inFlight);
+      b.disabled = !canBet && !inFlight;
+      if (inFlight) {
+        b.innerHTML = 'CASH OUT<small>' + fmtX(r.multBps) + 'x · ' + fmt0(Number(r.myBet) / 1e18) + ' pts</small>';
+      } else {
+        b.innerHTML = canBet ? 'PLACE A BET' : 'PLACE A BET<small>(on the next round)</small>';
+      }
     });
 
     // live bets
@@ -604,8 +611,8 @@
 
   async function placeBet(slot) {
     if (S.busy) return;
-    if (!S.account) { openWallet(); return; }
-    if (!S.signer) { const s = await unlock(); if (!s) return; }
+    const s0 = await ensureSigner();
+    if (!s0) return;
     const amt = Number(S.slots[slot].amount);
     if (!(amt >= 3)) { toast('Minimum stake is 3 points', 'bad'); return; }
     S.busy = true;
@@ -629,12 +636,19 @@
   }
 
   async function cashOutAll() {
-    if (!S.account) { openWallet(); return; }
-    if (!S.signer) { const s = await unlock(); if (!s) return; }
+    const s0 = await ensureSigner();
+    if (!s0) return;
     S.busy = true;
     try { await A.cashOut(); toast('Cashed out', 'good'); await refresh(); }
     catch (e) { toast(errMsg(e), 'bad'); }
     S.busy = false;
+  }
+
+  async function ensureSigner() {
+    if (S.signer) return S.signer;
+    if (keystore()) return unlock();
+    openWallet();
+    return null;
   }
 
   function openWallet() { el.wsheet.hidden = false; }
@@ -713,8 +727,8 @@
       toast('Keystore exported — keep it somewhere safe', 'good');
     };
     $('btnClaim').onclick = async () => {
-      if (!S.account) { toast('Create or connect a wallet first', 'bad'); return; }
-      if (!S.signer) { const s = await unlock(); if (!s) return; }
+      const s0 = await ensureSigner();
+      if (!s0) { toast('Create or connect a wallet first', 'bad'); return; }
       S.busy = true;
       try { await A.claim(); toast('+1000 points', 'good'); await refresh(); }
       catch (e) { toast(errMsg(e), 'bad'); }
@@ -736,7 +750,7 @@
       $('stake' + k).addEventListener('input', (e) => { S.slots[k].amount = Number(e.target.value.replace(',', '.')) || 0; });
     });
     document.querySelectorAll('[data-place]').forEach((b) => {
-      b.onclick = () => placeBet(b.dataset.place);
+      b.onclick = () => { if (S.inFlight) cashOutAll(); else placeBet(b.dataset.place); };
     });
     document.querySelectorAll('[data-auto]').forEach((b) => {
       b.onclick = async () => {
