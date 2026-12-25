@@ -458,7 +458,8 @@
         statCell('Best month', fmt(m.best, 0) + ' DH', 'up') +
         statCell('Bad month (10th pct)', fmt(m.p10, 0) + ' DH') +
         statCell('Good month (90th pct)', fmt(m.p90, 0) + ' DH');
-      $('pVerdict').innerHTML = 'At <b>' + cfg.t.toFixed(2) + 'x</b> the frequent small wins are exactly what makes this feel safe: <b>' + pct1(m.pUp) + ' of 30-day months end up</b> ' +
+      var upTxt = m.pUp === 0 ? '<b>none of the ' + m.paths.toLocaleString('en-US') + ' simulated months ended up</b>' : '<b>' + pct1(m.pUp) + ' of 30-day months end up</b>';
+      $('pVerdict').innerHTML = 'At <b>' + cfg.t.toFixed(2) + 'x</b> the frequent small wins are exactly what makes this feel safe: ' + upTxt + ' ' +
         'and <b>' + pct1(m.pRuin) + ' end in ruin</b> (balance too small to place the next ' + fmt(cfg.base) + ' DH bet). ' +
         'The median month lands at ' + fmt(m.medianEnd, 0) + ' DH from a ' + fmt(cfg.start, 0) + ' DH start, because 30 sessions of ' +
         '-' + fmt(EDGE * cfg.rounds * cfg.base, 0) + ' DH expected each add up to about -' + fmt(EDGE * cfg.rounds * cfg.base * 30, 0) + ' DH.';
