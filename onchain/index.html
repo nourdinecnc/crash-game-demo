@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b10">
+<title>كريش — نسخة على البلوكشين (تجريبية)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <div class="title">كريش</div>
+        <div class="sub">على Base Sepolia · تجريبية</div>
+      </div>
+    </div>
+    <div class="balance-box">
+      <div class="label">رصيدك</div>
+      <div class="value"><span id="balance">—</span><small>نقطة</small></div>
+    </div>
+  </header>
+
+  <!-- ================= wallet ================= -->
+  <section class="card wallet" id="walletCard">
+    <h2>المحفظة</h2>
+
+    <div id="wNone">
+      <p class="muted">
+        الحساب هو المحفظة. ما كاينش تسجيل، ما كاينش إيميل، وما كاينش سيرفر ديالنا كيحفظ فلوسك.
+        ربط محفظة عندك، ولا أنشئ واحدة جديدة هنا وابقى بها.
+      </p>
+      <div class="row">
+        <button id="btnConnect" class="ghost half" type="button">ربط محفظة</button>
+        <button id="btnCreate" class="ghost half accent" type="button">إنشاء محفظة</button>
+      </div>
+      <div class="hint" id="walletHint"></div>
+    </div>
+
+    <div id="wHave" hidden>
+      <div class="addrrow">
+        <code id="addr">—</code>
+        <button id="btnCopy" class="mini" type="button">نسخ</button>
+      </div>
+      <div class="gasrow">
+        <span>غاز الشبكة:</span>
+        <strong id="gas">—</strong>
+        <a id="faucet" class="mini link" href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noopener">فوسيت</a>
+      </div>
+      <div class="row tight">
+        <button id="btnExport" class="mini ghost2" type="button">تصدير المفتاح</button>
+        <button id="btnClaim" class="mini ghost2" type="button">1000 نقطة</button>
+        <button id="btnOut" class="mini ghost2" type="button">قفل</button>
+      </div>
+      <div class="hint" id="walletHint2"></div>
+    </div>
+  </section>
+
+  <section class="demo-note">
+    <strong>تجريبية بالكامل: نقاط فقط، بلا فلوس، والشبكة هي Base Sepolia (testnet).</strong>
+    الكونترا ما تدققتش (unaudited). كل جولة كتاخد هاش ديال بلوك سبق، ومنو كتتحسب نقطة الطيران،
+    وأي واحد يقدر يعاود يحسبها على السلسلة. عيب معروف: فشبكة فيها منسّق واحد، المنسّق يقدر
+    يأثر على البلوك — علاش النسخة بالفلوس الحقيقية خاصها Chainlink VRF، ماشي هاش البلوك.
+    وكل حركة على السلسلة كتحتاج شوية غاز، حتى للاعب.
+  </section>
+
+  <!-- ================= stage ================= -->
+  <section class="stage betting" id="stage">
+    <div class="stage-top">
+      <span id="roundLabel">جولة —</span>
+      <span id="betsInfo"></span>
+    </div>
+
+    <div class="mult" id="mult">1.00<span class="x">x</span></div>
+    <div class="phase" id="phaseText">وقت الرهان</div>
+
+    <div class="bar"><i id="countBar"></i></div>
+  </section>
+
+  <div class="hashline">
+    <div class="hrow">
+      <span>بلوك الطيران:</span>
+      <code id="blockNo">—</code>
+    </div>
+    <div class="hrow">
+      <span>هاش البلوك:</span>
+      <code id="blockHash">—</code>
+    </div>
+    <div class="hrow" id="txRow" hidden>
+      <span>معاملة القفل:</span>
+      <a id="lockTx" class="txlink" target="_blank" rel="noopener">BaseScan</a>
+    </div>
+  </div>
+
+  <!-- ================= controls ================= -->
+  <section class="controls">
+    <div class="row">
+      <label class="field">
+        <span>مبلغ الرهان (نقاط)</span>
+        <input id="amount" type="number" inputmode="numeric" min="10" max="1000" step="10" value="100">
+      </label>
+      <label class="field">
+        <span>سحب تلقائي عند</span>
+        <input id="auto" type="number" inputmode="decimal" min="1.01" step="0.01" placeholder="اختياري">
+      </label>
+    </div>
+
+    <div class="quick" id="quick">
+      <button type="button" data-amt="50">50</button>
+      <button type="button" data-amt="100">100</button>
+      <button type="button" data-amt="250">250</button>
+      <button type="button" data-amt="500">500</button>
+    </div>
+
+    <button id="action" class="action bet" type="button">رهان</button>
+    <div class="hint" id="hint">الرهان بين 10 و 1000 نقطة</div>
+  </section>
+
+  <section class="card">
+    <h2>آخر 10 جولات</h2>
+    <div id="history" class="history"><span class="muted">بعد أول جولة…</span></div>
+  </section>
+
+  <section class="card">
+    <h2>التحقق من العدالة</h2>
+    <p class="muted">
+      نقطة الطيران كتتحسب من هاش البلوك اللي تسجل فالعقد. هنا كتطلب من العقد نفسه يعاود
+      يحسبها من نفس الهاش، وكتقارن مع اللي تسجل وقت القفل. إلا كانو متطابقين، معناها ما تبدلش شي حاجة.
+    </p>
+
+    <div class="row">
+      <label class="field">
+        <span>رقم الجولة</span>
+        <input id="vRound" type="number" min="1" step="1" placeholder="1">
+      </label>
+    </div>
+
+    <button id="vBtn" class="ghost" type="button">تحقق على السلسلة</button>
+    <div id="vOut" class="verify-out"></div>
+
+    <div class="chainline">
+      <span>العقد (Base Sepolia):</span>
+      <a id="contractLink" href="#" target="_blank" rel="noopener"><code id="contractAddr">—</code></a>
+    </div>
+  </section>
+
+  <footer class="foot">نقاط فقط · testnet · بلا فلوس حقيقية · العقد غير مدقق</footer>
+</div>
+
+<!-- ================= password modal ================= -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-box">
+    <h3 id="modalTitle">كلمة سر المحفظة</h3>
+    <p class="muted" id="modalDesc"></p>
+    <input id="modalPass" type="password" inputmode="text" autocomplete="new-password" placeholder="كلمة السر">
+    <div class="row tight">
+      <button id="modalOk" class="action" type="button">تأكيد</button>
+      <button id="modalCancel" class="ghost" type="button">إلغاء</button>
+    </div>
+    <div class="hint" id="modalErr"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/ethers.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
