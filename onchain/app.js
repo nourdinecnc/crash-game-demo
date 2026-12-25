@@ -58,6 +58,7 @@
     provider: null, read: null, signer: null, write: null, account: null,
     round: null, myBet: 0n, cashed: false, balance: 0n,
     lockTried: 0, busy: false, autoFired: '', lastRoundKey: '',
+    keeperBusy: false, keeperAt: {}, keeperErr: null, lastOk: 0, backoffUntil: 0, staleNote: false,
     crashSeen: { round: -1, at: 0 }, openingRound: -1, nextRoundIn: 0,
     slots: { 1: { amount: 3, placed: 0n }, 2: { amount: 3, placed: 0n } },
     autoplay: { 1: 0, 2: 0 },
@@ -463,6 +464,7 @@
     async bet(amt) { const tx = await S.write.bet(ethers.parseUnits(String(amt), DEC)); await tx.wait(); },
     async cashOut() { const tx = await S.write.cashOut(); await tx.wait(); },
     async lock() { const tx = await S.write.lock(); await tx.wait(); },
+    async settle() { const tx = await S.write.settle(); await tx.wait(); },
     async derive(id, hash) { return Number(await S.read.derive(id, hash)); },
     async roundEvent(id) {
       const evs = await logs(S.read.filters.RoundLocked(id), C.deployBlock, 30);
@@ -540,6 +542,7 @@
       async bet(amt) { const s = load(); s.bal -= amt; s.myBet += amt; s.bets += 1; s.total += amt; save(); },
       async cashOut() { const s = load(); const m = mult() / 10000; s.bal += s.myBet * m; s.cashed = true; s.hist.unshift({ id: s.id, ts: Date.now(), bet: s.myBet, odds: m, win: s.myBet * m, crash: 0 }); save(); },
       async lock() {},
+      async settle() {},
       async derive() { return load().crash; },
       async roundEvent() { const s = load(); return { args: [BigInt(s.id), 0n, '0x' + 'ab'.repeat(32), BigInt(s.crash), 0n] }; }
     };
@@ -569,6 +572,11 @@
     else if (crashed) el.note.textContent = 'ROUND #' + r.id + ' · CRASHED AT ' + fmtX(r.crashBps) + 'x · NEXT ROUND IN ' + nextIn + 's';
     else if (phase === 'ended') el.note.textContent = 'ROUND #' + r.id + ' · NEXT ROUND IN ' + nextIn + 's';
     else el.note.textContent = 'ROUND #' + r.id + ' · READY';
+    // never let a stalled RPC look like a frozen game
+    if (isChain && S.staleNote) {
+      if (Date.now() - S.lastOk > 12000) el.note.textContent += ' · RECONNECTING…';
+      else S.staleNote = false;
+    }
 
     el.balance.textContent = r.balance !== undefined ? fmt2(fmtPts(r.balance)) : '—';
 
@@ -635,25 +643,25 @@
 
   async function refresh() {
     if (!A || (isChain && !S.read)) return;
+    if (S.backoffUntil && Date.now() < S.backoffUntil) return;
     try {
       const r = await A.refresh();
       render(r);
 
-      // anyone can lock once the betting window is over
-      const now = Math.floor(Date.now() / 1000);
-      if (isChain && S.signer && !S.busy && phaseName(r.phase) === 'betting'
-        && now >= r.bettingEndsAt && S.lockTried !== r.id) {
-        S.lockTried = r.id;
-        A.lock().then(refresh).catch((e) => { S.lockErr = (e && (e.shortMessage || e.message)) || 'err'; });
+      // ---- keeper: the page drives the round cycle on its own ----------------
+      // betting window over  -> lock (fixes the crash point from the block hash)
+      // multiplier past crash -> settle (ends the round, records the crash)
+      // round ended          -> open the next round
+      // Each step retries every few seconds: a revert or a dropped RPC is not fatal.
+      const nowSec = Math.floor(Date.now() / 1000);
+      const ph = phaseName(r.phase);
+      const crashedNow = ph === 'flying' && Number(r.multBps) >= Number(r.crashBps);
+      if (isChain && S.signer && !S.busy && !S.keeperBusy) {
+        if (ph === 'betting' && nowSec >= r.bettingEndsAt) keeper('lock:' + r.id, A.lock);
+        else if (crashedNow) keeper('settle:' + r.id, A.settle);
+        else if (ph === 'ended') keeper('open:' + r.id, A.openRound);
       }
-
-      // the page keeps the rounds moving: after a crash or an ended round, open the next one
-      const finishedNow = (phaseName(r.phase) === 'flying' && Number(r.multBps) >= Number(r.crashBps))
-        || phaseName(r.phase) === 'ended';
-      if (isChain && finishedNow && S.nextRoundIn === 0 && S.signer && !S.busy && S.openingRound !== r.id) {
-        S.openingRound = r.id;
-        A.openRound().then(() => refresh()).catch((e) => { S.openErr = (e && (e.shortMessage || e.message)) || 'err'; });
-      }
+      S.lastOk = Date.now();
 
       // autoplay
       const phase = phaseName(r.phase);
@@ -676,8 +684,29 @@
       S.errors = 0;
     } catch (e) {
       S.errors = (S.errors || 0) + 1;
-      if (S.errors >= 3 && RPCS.length > 1) rotateRpc();
+      const msg = String((e && (e.shortMessage || e.message)) || '');
+      if (/429|rate.?limit|too many|timeout|failed to fetch|network/i.test(msg) || S.errors >= 2) {
+        if (RPCS.length > 1) rotateRpc();
+        S.backoffUntil = Date.now() + 4000;
+      }
+      if (S.errors >= 2) S.staleNote = true;
     }
+  }
+
+  // One keeper step at a time, retried every 4s until it lands.
+  function keeper(key, fn) {
+    const now = Date.now();
+    if (now - (S.keeperAt[key] || 0) < 4000) return;
+    S.keeperAt[key] = now;
+    if (Object.keys(S.keeperAt).length > 60) S.keeperAt = { [key]: now };
+    S.keeperBusy = true;
+    fn().then(() => {
+      S.keeperBusy = false; S.keeperErr = null;
+      setTimeout(refresh, 600);
+    }).catch((e) => {
+      S.keeperBusy = false;
+      S.keeperErr = (e && (e.shortMessage || e.message)) || 'err';
+    });
   }
 
   /* ----------------------------------------------------------------- acts */
