@@ -46,6 +46,27 @@
   .foot code{color:#c9d1ff;font-size:10.5px}
   .hidden{display:none}
   .runline{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .dstatus{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:10px;font-size:12px;font-weight:700;letter-spacing:.3px;margin:10px 0 8px}
+  .dstatus .ok{color:var(--green)}.dstatus .no{color:var(--gold)}
+  .hint{font-size:11px;line-height:1.5;color:var(--gold);margin:-4px 0 10px}
+  .mathbox{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:10px;font-size:11.5px;line-height:1.6;color:#cfd6ff;margin-top:10px}
+  .mathbox b{color:var(--gold)}
+  .tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.log{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+  table.log th{font-size:9px;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;text-align:right;padding:6px 5px;border-bottom:1px solid var(--line)}
+  table.log td{text-align:right;padding:7px 5px;border-bottom:1px solid #1c2247;font-variant-numeric:tabular-nums}
+  table.log th:first-child,table.log td:first-child{text-align:left}
+  table.log tr.rep td{background:rgba(240,101,20,.07)}
+  .badge{display:inline-block;font-size:8.5px;font-weight:900;letter-spacing:.5px;padding:2px 4px;border-radius:3px;background:var(--orange);color:#fff;margin-left:4px;vertical-align:middle}
+  .ghost{width:100%;border:1px solid var(--line);border-radius:var(--r);padding:11px;font-size:11.5px;font-weight:700;letter-spacing:.6px;color:#dfe4ff;background:var(--panel2);margin-top:10px}
+  .empty{font-size:11.5px;color:var(--muted);padding:10px 0}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:0 0 12px}
+  .cal .d{aspect-ratio:1/1;border-radius:4px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.35)}
+  .cal .d.up{background:rgba(143,201,44,.22);border-color:rgba(143,201,44,.6);color:#c9f08a}
+  .cal .d.down{background:rgba(230,65,74,.2);border-color:rgba(230,65,74,.6);color:#ffb3b8}
+  .cal .d.today{outline:1px solid var(--gold)}
+  .cal .d.rep::after{content:'';position:absolute}
+  .calhead{font-size:9.5px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -55,6 +76,43 @@
     <a class="back" href="./">← GAME</a>
   </div>
   <p class="note">Points only. No wallet, no chain, nothing leaves this page. Every simulated round uses the same crash formula as the deployed contract: crash = 0.97 / (1 − u), floored at 1.00x and capped at 100x.</p>
+
+  <div class="card">
+    <h2>Daily session</h2>
+    <div class="grid">
+      <div class="f"><label>Starting balance (DH)</label><input id="dStart" type="number" inputmode="decimal" value="1000" min="10" step="10"></div>
+      <div class="f"><label>Cash-out target (x)</label><input id="dTarget" type="number" inputmode="decimal" value="1.2" min="1.01" max="100" step="0.05"></div>
+      <div class="f"><label>Stake per round (DH)</label><input id="dStake" type="number" inputmode="decimal" value="10" min="1" step="1"></div>
+      <div class="f"><label>Session length (rounds)</label><input id="dRounds" type="number" inputmode="numeric" value="100" min="5" max="2000" step="5"></div>
+    </div>
+    <div class="dstatus" id="dStatus">TODAY'S SESSION: not played</div>
+    <button class="run" id="dRun" style="margin:0 0 6px">RUN TODAY'S SESSION</button>
+    <div class="hint" id="dHint"></div>
+    <div id="dResult" class="hidden"><div class="stats" id="dStats"></div></div>
+    <div class="mathbox" id="dMath"></div>
+  </div>
+
+  <div class="card">
+    <h2>Log</h2>
+    <div class="runline" id="dSum">No sessions recorded yet.</div>
+    <div class="mathbox" id="dMonthSum" style="margin:0 0 10px">This month: nothing played yet.</div>
+    <div class="cal" id="dCal"></div>
+    <div class="tblwrap" id="dTableWrap" style="display:none">
+      <table class="log">
+        <thead><tr><th>Date</th><th>Rounds</th><th>W</th><th>L</th><th>Final</th><th>P/L</th><th>Streak</th></tr></thead>
+        <tbody id="dRows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="dEmpty">Nothing logged yet. Run today's session and the first row appears here.</div>
+    <button class="ghost" id="dCsv" style="display:none">EXPORT CSV</button>
+  </div>
+
+  <div class="card">
+    <h2>Month projection</h2>
+    <div class="runline">A projection of 30 days played back to back, not a record of days you played. Nothing here is saved to the log.</div>
+    <button class="ghost" id="pRun" style="margin:0 0 10px">SIMULATE 30 DAYS, 2,000 TIMES</button>
+    <div id="pOut" class="hidden"><div class="stats" id="pStats"></div></div>
+  </div>
 
   <div class="card">
     <h2>Strategy</h2>
@@ -111,6 +169,6 @@
     cash-out target is strictly below the crash point. Points are points: the dirham figures assume 1 point = 1 DH.
   </p>
 </div>
-<script src="strategy.js?v=2"></script>
+<script src="strategy.js?v=4"></script>
 </body>
 </html>

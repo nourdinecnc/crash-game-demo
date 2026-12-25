@@ -260,6 +260,206 @@
     $('wmultLab').textContent = $('onwin').value === 'stepup' ? 'Step up ×' : 'Unused (reset)';
   }
 
+
+  /* ---------------------------------------------------------- daily sessions */
+
+  var DKEY = 'crash.lab.daily.v1';
+
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function dayKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayKey() { return dayKey(new Date()); }
+
+  function loadLog() {
+    try {
+      var raw = localStorage.getItem(DKEY);
+      var a = raw ? JSON.parse(raw) : [];
+      return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveLog(a) { try { localStorage.setItem(DKEY, JSON.stringify(a)); return true; } catch (e) { return false; } }
+
+  function dailyCfg() {
+    var start = Math.max(10, num($('dStart').value, 1000));
+    var target = Math.min(100, Math.max(1.01, num($('dTarget').value, 1.2)));
+    return {
+      start: start, base: Math.max(1, Math.min(start, num($('dStake').value, 10))),
+      mode: 'fixed', t: target, tMin: 1.5, tMax: 3,
+      onloss: 'flat', lmult: 2, pct: 10, onwin: 'reset', wmult: 1.5,
+      sl: 0, sw: 0,
+      rounds: Math.max(5, Math.min(2000, Math.round(num($('dRounds').value, 100)))),
+      seed: 0
+    };
+  }
+
+  function runDaily() {
+    var cfg = dailyCfg();
+    var today = todayKey();
+    var log = loadLog();
+    var repeat = log.some(function (r) { return r.date === today; });
+    var seed = ((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0) || 1;
+    var s = runSession(cfg, mulberry32(seed), cfg.start);
+    var row = {
+      date: today, ts: Date.now(), rounds: s.rounds, wins: s.wins, losses: s.rounds - s.wins,
+      final: Math.round(s.final * 100) / 100, pl: Math.round((s.final - cfg.start) * 100) / 100,
+      streak: s.longest, target: cfg.t, stake: cfg.base, start: cfg.start,
+      repeat: repeat, seed: seed
+    };
+    log.push(row);
+    saveLog(log);
+    renderDaily();
+    showRow(row);
+  }
+
+  function showRow(r) {
+    var pl = r.pl;
+    $('dResult').classList.remove('hidden');
+    $('dStats').innerHTML =
+      statCell('Date', r.date + (r.repeat ? ' · repeat' : '')) +
+      statCell('Final balance', fmt(r.final, 2) + ' DH', pl >= 0 ? 'up' : 'down') +
+      statCell('Profit / loss', (pl >= 0 ? '+' : '') + fmt(pl, 2) + ' DH', pl >= 0 ? 'up' : 'down') +
+      statCell('Rounds played', r.rounds + ' of ' + r.rounds) +
+      statCell('Wins', r.wins + ' (' + pct(r.rounds ? r.wins / r.rounds : 0) + ')') +
+      statCell('Losses', r.losses + ' (' + pct(r.rounds ? r.losses / r.rounds : 0) + ')') +
+      statCell('Longest losing streak', r.streak + ' rounds') +
+      statCell('Target', Number(r.target).toFixed(2) + 'x at ' + fmt(r.stake) + ' DH a round');
+  }
+
+  function renderDaily() {
+    var log = loadLog(), today = todayKey();
+    var todays = log.filter(function (r) { return r.date === today; });
+    var played = todays.length > 0;
+    $('dStatus').innerHTML = played
+      ? 'TODAY\'S SESSION (' + today + '): <span class="ok">already played</span> · ' + todays.length + (todays.length > 1 ? ' entries, the last one is a repeat' : ' entry')
+      : 'TODAY\'S SESSION (' + today + '): <span class="no">not played</span>';
+    $('dRun').textContent = played ? 'RUN AGAIN TODAY (SAVED AS A REPEAT)' : 'RUN TODAY\'S SESSION';
+    $('dHint').textContent = played
+      ? 'Today already has a row. Running again adds a second row marked REPEAT; nothing is overwritten and both stay in the log.'
+      : '';
+    if (played) showRow(todays[todays.length - 1]);
+
+    // table, newest first
+    var rows = log.slice().sort(function (a, b) { return b.ts - a.ts; });
+    var body = '';
+    rows.forEach(function (r) {
+      body += '<tr class="' + (r.repeat ? 'rep' : '') + '"><td>' + r.date + (r.repeat ? '<span class="badge">REPEAT</span>' : '') + '</td>' +
+        '<td>' + r.rounds + '</td><td>' + r.wins + '</td><td>' + r.losses + '</td>' +
+        '<td>' + fmt(r.final, 0) + '</td><td class="' + (r.pl >= 0 ? 'up' : 'down') + '">' + (r.pl >= 0 ? '+' : '') + fmt(r.pl, 0) + '</td>' +
+        '<td>' + r.streak + '</td></tr>';
+    });
+    $('dRows').innerHTML = body;
+    $('dTableWrap').style.display = rows.length ? 'block' : 'none';
+    $('dEmpty').style.display = rows.length ? 'none' : 'block';
+    $('dCsv').style.display = rows.length ? 'block' : 'none';
+
+    var totalPl = 0, best = null, worst = null;
+    log.forEach(function (r) {
+      totalPl += r.pl;
+      if (!best || r.pl > best.pl) best = r;
+      if (!worst || r.pl < worst.pl) worst = r;
+    });
+    $('dSum').textContent = log.length
+      ? log.length + ' sessions · total P/L ' + (totalPl >= 0 ? '+' : '') + fmt(totalPl, 0) + ' DH · best ' + (best.pl >= 0 ? '+' : '') + fmt(best.pl, 0) + ' DH (' + best.date + ') · worst ' + (worst.pl >= 0 ? '+' : '') + fmt(worst.pl, 0) + ' DH (' + worst.date + ')'
+      : 'No sessions recorded yet.';
+
+    renderMonth(log);
+    renderDailyMath();
+  }
+
+  function renderMonth(log) {
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var days = new Date(y, m + 1, 0).getDate();
+    var first = new Date(y, m, 1).getDay();      // 0 = Sunday
+    var offset = (first + 6) % 7;                // start the strip on Monday
+    var byDay = {};
+    log.forEach(function (r) {
+      var d = new Date(r.date + 'T12:00:00');
+      if (d.getFullYear() === y && d.getMonth() === m) {
+        var k = d.getDate();
+        byDay[k] = byDay[k] || { pl: 0, rows: [] };
+        byDay[k].pl += r.pl; byDay[k].rows.push(r);
+      }
+    });
+    var html = '<div class="calhead">' + now.toLocaleString('en-US', { month: 'long' }) + ' ' + y + ' · green up, red down, grey not played</div><div class="cal">';
+    var i;
+    for (i = 0; i < offset; i++) html += '<div></div>';
+    for (i = 1; i <= days; i++) {
+      var rec = byDay[i];
+      var cls = 'd' + (rec ? (rec.pl >= 0 ? ' up' : ' down') : '') + (i === now.getDate() ? ' today' : '');
+      html += '<div class="' + cls + '">' + i + '</div>';
+    }
+    html += '</div>';
+    $('dCal').innerHTML = html;
+
+    var played = Object.keys(byDay).length;
+    var up = 0, down = 0, total = 0, best = null, worst = null;
+    Object.keys(byDay).forEach(function (k) {
+      var v = byDay[k];
+      total += v.pl;
+      if (v.pl >= 0) up++; else down++;
+      if (best === null || v.pl > best.pl) best = { day: k, pl: v.pl };
+      if (worst === null || v.pl < worst.pl) worst = { day: k, pl: v.pl };
+    });
+    var startBal = log.length ? Number(log[log.length - 1].start) || 1000 : 1000;
+    $('dMonthSum').innerHTML = played
+      ? '<b>' + now.toLocaleString('en-US', { month: 'long' }) + '</b>: ' + played + ' day' + (played > 1 ? 's' : '') + ' played · ' + up + ' up, ' + down + ' down · ' +
+        'month P/L ' + (total >= 0 ? '+' : '') + fmt(total, 0) + ' DH · best day ' + (best.pl >= 0 ? '+' : '') + fmt(best.pl, 0) + ' DH (day ' + best.day + ') · ' +
+        'worst day ' + (worst.pl >= 0 ? '+' : '') + fmt(worst.pl, 0) + ' DH (day ' + worst.day + ') · ' +
+        'running balance ' + fmt(startBal + total, 0) + ' DH from a ' + fmt(startBal, 0) + ' DH start'
+      : '<b>' + now.toLocaleString('en-US', { month: 'long' }) + '</b>: nothing played yet this month.';
+  }
+
+  function renderDailyMath() {
+    var cfg = dailyCfg();
+    var win = 0.97 / cfg.t;
+    var loss = 1 - win;
+    var stakeSession = cfg.rounds * cfg.base;
+    var evSession = EDGE * stakeSession;
+    $('dMath').innerHTML = 'The maths at <b>' + cfg.t.toFixed(2) + 'x</b>: the crash lands above your target about <b>' + pct(win) + '</b> of the time and below it about <b>' + pct(loss) + '</b>. ' +
+      'A win pays ' + fmt(cfg.base * (cfg.t - 1), 2) + ' DH, a loss costs ' + fmt(cfg.base, 2) + ' DH, and every round still returns 97% of the stake on average. ' +
+      'A ' + cfg.rounds + '-round session at ' + fmt(cfg.base) + ' DH a round stakes ' + fmt(stakeSession) + ' DH, so its expectation is <b>-' + fmt(evSession, 1) + ' DH</b> per session ' +
+      '(about -' + fmt(evSession * 30, 0) + ' DH over 30 sessions), whatever the shape of the session.';
+  }
+
+  function exportCsv() {
+    var log = loadLog();
+    if (!log.length) return;
+    var head = 'date,repeat,rounds,wins,losses,final_balance,profit_loss,longest_losing_streak,target,stake,seed\n';
+    var body = log.map(function (r) {
+      return [r.date, r.repeat ? 'yes' : 'no', r.rounds, r.wins, r.losses, r.final, r.pl, r.streak, r.target, r.stake, r.seed].join(',');
+    }).join('\n');
+    var blob = new Blob([head + body], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'crash-daily-log.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
+  }
+
+  function projectMonth() {
+    var cfg = dailyCfg();
+    cfg.sl = 0; cfg.sw = 0;
+    var btn = $('pRun');
+    btn.disabled = true; btn.textContent = 'SIMULATING…';
+    setTimeout(function () {
+      var m = simulateMonth(cfg);
+      $('pStats').innerHTML =
+        statCell('Median end balance', fmt(m.medianEnd, 0) + ' DH', m.medianEnd >= cfg.start ? 'up' : 'down') +
+        statCell('Mean end balance', fmt(m.meanEnd, 0) + ' DH', m.meanEnd >= cfg.start ? 'up' : 'down') +
+        statCell('Months ending up', pct(m.pUp)) +
+        statCell('Months ending in ruin', pct(m.pRuin)) +
+        statCell('Worst month', fmt(m.worst, 0) + ' DH', 'down') +
+        statCell('Best month', fmt(m.best, 0) + ' DH', 'up') +
+        statCell('Bad month (10th pct)', fmt(m.p10, 0) + ' DH') +
+        statCell('Good month (90th pct)', fmt(m.p90, 0) + ' DH');
+      $('pOut').classList.remove('hidden');
+      $('pOut').setAttribute('data-paths', m.paths);
+      window.__labMonth = m;
+      btn.disabled = false; btn.textContent = 'SIMULATE 30 DAYS, 2,000 TIMES';
+    }, 30);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     $('run').onclick = run;
     $('tmode').onchange = syncMode;
@@ -269,6 +469,13 @@
       b.onclick = function () { applyPreset(b.getAttribute('data-preset')); };
     });
     syncMode();
+    $('dRun').onclick = runDaily;
+    $('dCsv').onclick = exportCsv;
+    $('pRun').onclick = projectMonth;
+    ['dStart', 'dTarget', 'dStake', 'dRounds'].forEach(function (id) {
+      $(id).addEventListener('input', renderDailyMath);
+    });
+    renderDaily();
     run();   // show a real result immediately: flat 2x on the defaults
   });
 })();
