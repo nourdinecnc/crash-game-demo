@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090E2A">
 <title>Crash</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23090E2A'/%3E%3Crect x='9' y='9' width='14' height='14' rx='3' transform='rotate(45 16 16)' fill='%23F06514'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -161,8 +162,17 @@
         <div class="hint" id="walletHint"></div>
       </div>
       <div id="wHave" hidden>
+        <div class="gasbox" id="gasbox" hidden>
+          <b>This wallet needs testnet gas first</b>
+          <p>Points and bets are on-chain, so the wallet needs a little Base Sepolia ETH before it can do anything. It is free, needs no account, and takes about a minute.</p>
+          <div class="mrow">
+            <button id="btnCopy2" class="vbtn" type="button">1 · COPY ADDRESS</button>
+            <a id="faucet2" class="vbtn" href="https://faucet.terrawallet.us/base-sepolia" target="_blank" rel="noopener">2 · GET TEST ETH</a>
+          </div>
+          <p class="hint">Then come back here and press +1000 PTS.</p>
+        </div>
         <div class="addrrow"><code id="addr">—</code><button class="mini" id="btnCopy" type="button">copy</button></div>
-        <div class="gasrow"><span>Gas</span><b id="gas">—</b><a id="faucet" class="mini" href="https://www.alchemy.com/faucets/base-sepolia" target="_blank" rel="noopener">faucet</a></div>
+        <div class="gasrow"><span>Gas</span><b id="gas">—</b><a id="faucet" class="mini" href="https://faucet.terrawallet.us/base-sepolia" target="_blank" rel="noopener">faucet</a></div>
         <div class="mrow">
           <button id="btnExport" class="ghost" type="button">EXPORT KEY</button>
           <button id="btnClaim" class="vbtn" type="button">+1000 PTS</button>

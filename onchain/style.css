@@ -374,6 +374,16 @@ section.hist {
   background: #1B2350; border: 1px solid #2C3568; color: #cfd6f2;
   border-radius: 4px; padding: 6px 9px; font-size: 10.5px; text-decoration: none;
 }
+.gasbox {
+  background: rgba(240,160,20,.10);
+  border: 1px solid rgba(240,160,20,.55);
+  border-radius: 4px; padding: 11px; margin-bottom: 10px;
+}
+.gasbox b { display: block; font-size: 12.5px; color: #F5B33C; margin-bottom: 5px; }
+.gasbox p { margin: 0 0 9px; font-size: 11px; line-height: 1.55; color: rgba(255,255,255,.72); }
+.gasbox .hint { margin: 8px 0 0; }
+.gasbox .mrow { display: flex; gap: 8px; }
+.gasbox .vbtn { flex: 1; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .gasrow { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 11px; color: var(--muted); }
 .gasrow b { color: #fff; font-variant-numeric: tabular-nums; }
 .gasrow a { margin-left: auto; }

@@ -343,6 +343,19 @@
     } catch (e) { toast('Could not connect the wallet', 'bad'); }
   }
 
+  async function refreshGas() {
+    if (!S.account) { el.gas.textContent = '—'; return; }
+    try {
+      const b = await S.provider.getBalance(S.account);
+      const eth = Number(ethers.formatEther(b));
+      el.gas.textContent = eth.toFixed(5) + ' ETH';
+      el.gas.style.color = b === 0n ? '#ff8080' : '';
+      const box = document.getElementById('gasbox');
+      if (box) box.hidden = b !== 0n;
+      S.noGas = b === 0n;
+    } catch (e) { el.gas.textContent = '—'; }
+  }
+
   function renderWallet() {
     const ks = keystore();
     const addr = S.account || (ks ? JSON.parse(ks).address : null);
@@ -351,6 +364,7 @@
     el.wNone.hidden = true; el.wHave.hidden = false;
     el.addr.textContent = addr;
     el.walletHint2.textContent = S.signer ? '' : 'Wallet locked — press +1000 PTS to unlock it.';
+    refreshGas();
   }
 
   /* ------------------------------------------------------------------ data */
@@ -644,7 +658,7 @@
     const s = (e && (e.shortMessage || e.message)) || 'error';
     if (/crashed/i.test(s)) return 'Crashed before the transaction landed';
     if (/cooldown/i.test(s)) return 'Faucet cooldown, try again later';
-    if (/insufficient funds/i.test(s)) return 'Not enough testnet gas in the wallet';
+    if (/insufficient funds/i.test(s)) { openWallet(); return 'This wallet needs testnet gas first — tap GET TEST ETH in the wallet panel'; }
     if (/not enough points/i.test(s)) return 'Not enough points';
     if (/round still running|not betting|betting closed/i.test(s)) return 'That round already closed';
     return s.slice(0, 110);
@@ -728,6 +742,12 @@
     el.wsheetClose.onclick = closeWallet;
     $('btnConnect').onclick = connectInjected;
     $('btnCreate').onclick = createWallet;
+    $('btnCopy2').onclick = async () => {
+      try { await navigator.clipboard.writeText(el.addr.textContent); toast('Address copied — paste it in the faucet', 'good'); }
+      catch (e) { toast('Copy this address: ' + el.addr.textContent); }
+    };
+    const f2 = document.getElementById('faucet2');
+    if (f2) { f2.href = C.faucet2 || 'https://faucet.terrawallet.us/base-sepolia'; }
     $('btnCopy').onclick = async () => {
       try { await navigator.clipboard.writeText(el.addr.textContent); toast('Address copied', 'good'); }
       catch (e) { toast(el.addr.textContent); }
@@ -794,6 +814,7 @@
     refresh();
     setInterval(refresh, isChain ? 2000 : 700);
     setInterval(() => { drawChart(S.round, S.round ? S.round.multBps : 10000); }, 120);
+    setInterval(() => { refreshGas(); }, 15000);
     if (!isChain) A.history().then(paintHistory).catch(() => {});
     if (isChain) A.history().then(paintHistory).catch(() => {});
   }

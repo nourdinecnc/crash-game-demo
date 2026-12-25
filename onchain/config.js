@@ -5,7 +5,7 @@ window.CRASH_CONFIG = {
   chainName: 'Base Sepolia',
   rpc: 'https://sepolia.base.org',
   explorer: 'https://sepolia.basescan.org',
-  faucet: 'https://www.alchemy.com/faucets/base-sepolia',
+  faucet: 'https://faucet.terrawallet.us/base-sepolia',
   address: '0xcB02aD75d1b09E41F8F0B4Fc505fAA996352760B',
   deployBlock: 76482259
 };
