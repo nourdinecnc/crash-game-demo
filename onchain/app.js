@@ -644,7 +644,7 @@
       if (isChain && S.signer && !S.busy && phaseName(r.phase) === 'betting'
         && now >= r.bettingEndsAt && S.lockTried !== r.id) {
         S.lockTried = r.id;
-        A.lock().then(refresh).catch(() => {});
+        A.lock().then(refresh).catch((e) => { S.lockErr = (e && (e.shortMessage || e.message)) || 'err'; });
       }
 
       // the page keeps the rounds moving: after a crash or an ended round, open the next one
@@ -652,7 +652,7 @@
         || phaseName(r.phase) === 'ended';
       if (isChain && finishedNow && S.nextRoundIn === 0 && S.signer && !S.busy && S.openingRound !== r.id) {
         S.openingRound = r.id;
-        A.openRound().then(() => refresh()).catch(() => {});
+        A.openRound().then(() => refresh()).catch((e) => { S.openErr = (e && (e.shortMessage || e.message)) || 'err'; });
       }
 
       // autoplay
@@ -877,5 +877,6 @@
     if (isChain) A.history().then(paintHistory).catch(() => {});
   }
 
+  window.__crash = S;
   document.addEventListener('DOMContentLoaded', boot);
 })();
